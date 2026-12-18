@@ -1,0 +1,11 @@
+sms
+sms.exe
+tests/test_all
+tests/test_all.exe
+build/
+sms.conf
+*.bak
+*.tmp
+.sms_ai_*
+report.html
+ranking.csv

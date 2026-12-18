@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>学生成绩管理系统</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#f5f6f8;color:#1f2329;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 20px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+header h1{margin:0;font-size:24px}
+header p{margin:2px 0 0;color:#646a73;font-size:13.5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:20px 0}
+.card{background:#fff;border:1px solid #e5e6eb;border-radius:10px;padding:14px 16px}
+.card .k{font-size:13px;color:#646a73}.card .v{font-size:26px;font-weight:650}
+.card .v small{font-size:13px;font-weight:400;color:#8f959e;margin-left:4px}
+.panel{background:#fff;border:1px solid #e5e6eb;border-radius:10px;padding:16px 18px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input{flex:1;min-width:220px;max-width:360px;padding:9px 12px;border:1px solid #c9cdd4;border-radius:8px;font-size:14px;outline:none}
+.toolbar input:focus{border-color:#3370ff}
+.spacer{flex:1}
+button,.btn{font:inherit;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid #c9cdd4;background:#fff;color:#1f2329;cursor:pointer;text-decoration:none;white-space:nowrap}
+button:hover,.btn:hover{background:#f2f3f5}
+button.primary{background:#3370ff;border-color:#3370ff;color:#fff}
+button.primary:hover{background:#245bdb}
+button.danger{color:#d83931;border-color:#f3c0bd}
+button.danger:hover{background:#fdecec}
+button.small{font-size:13px;padding:4px 10px}
+.count{color:#8f959e;font-size:13px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid #eff0f1;text-align:right;white-space:nowrap}
+th{color:#646a73;font-weight:500;background:#fafafa;position:sticky;top:0}
+.l{text-align:left}
+td.ops{text-align:right}
+td.ops button{margin-left:6px}
+tr:hover td{background:#f7f9ff}
+.fail{color:#d83931;font-weight:600}.good{color:#2a9d1e;font-weight:600}.muted{color:#a0a5ad}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:500}
+.t3{background:#fde2e2;color:#c02d2d}.t2{background:#fff0dc;color:#b35f00}.t1{background:#e8f0ff;color:#245bdb}.t0{color:#8f959e}
+.empty{text-align:center;color:#8f959e;padding:28px}
+dialog{border:none;border-radius:12px;padding:0;width:min(640px,94vw);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(15,20,30,.45)}
+.dlg-head{padding:16px 20px;border-bottom:1px solid #eff0f1;font-size:17px;font-weight:600}
+.dlg-body{padding:16px 20px;max-height:70vh;overflow:auto}
+.dlg-foot{padding:12px 20px;border-top:1px solid #eff0f1;display:flex;justify-content:flex-end;gap:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:13px;color:#4e5969}
+label input,label select{display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid #c9cdd4;border-radius:8px;font-size:14px;font-family:inherit;background:#fff}
+label input:focus,label select:focus{outline:none;border-color:#3370ff}
+.req{color:#d83931}
+.sub{margin:18px 0 8px;font-size:14px;font-weight:600;color:#1f2329}
+.err{color:#d83931;font-size:13.5px;min-height:20px;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1f2329;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.show{opacity:.95}
+#bye{display:none;text-align:center;padding:80px 20px;color:#4e5969}
+#ai-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:15px}
+#ai-note{font-size:14px;color:#4e5969;margin:0}
+#ai-text:not(:empty){border-top:1px solid #e5e6eb;margin-top:14px;padding-top:14px}
+#ai .dlg-foot,header>div:last-child{display:flex;flex-wrap:wrap;gap:8px}
+#ai button:disabled{opacity:.55;cursor:wait}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <div>
+      <h1>学生成绩管理系统</h1>
+      <p id="sub">正在加载……</p>
+    </div>
+    <div>
+      <button class="primary" id="btn-ai">AI 整体分析</button>
+      <a class="btn" href="/report" target="_blank">查看分析报告</a>
+      <button id="btn-quit">退出网页界面</button>
+    </div>
+  </header>
+
+  <div class="cards">
+    <div class="card"><div class="k">学生人数</div><div class="v" id="c-count">-</div></div>
+    <div class="card"><div class="k">平均分</div><div class="v" id="c-mean">-</div></div>
+    <div class="card"><div class="k">及格率</div><div class="v" id="c-pass">-</div></div>
+    <div class="card"><div class="k">高 / 中风险</div><div class="v" id="c-risk">-</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="输入姓名或学号搜索" autocomplete="off" aria-label="按姓名或学号搜索">
+      <span class="count" id="cnt"></span>
+      <span class="spacer"></span>
+      <button id="btn-course">＋ 添加课程</button>
+      <button class="primary" id="btn-add">＋ 添加学生</button>
+    </div>
+    <div class="scroll"><table>
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<div id="bye"><h2>网页界面已关闭</h2><p>可以回到命令行窗口继续使用。数据已经保存。</p></div>
+
+<dialog id="dlg">
+  <form id="form" method="dialog" novalidate>
+    <div class="dlg-head" id="dlg-title">添加学生</div>
+    <div class="dlg-body">
+      <div class="grid">
+        <label>学号 <span class="req">*</span><input name="id" maxlength="23" required></label>
+        <label>姓名 <span class="req">*</span><input name="name" maxlength="40" required></label>
+        <label>性别<select name="gender"><option value="">不填</option><option>男</option><option>女</option></select></label>
+        <label>班级<input name="class_name" maxlength="40"></label>
+        <label>缺勤次数<input name="absences" type="number" min="0" max="999" step="1"></label>
+        <label>每周学习时长<select name="studytime"><option value="">不填</option><option value="1">少于 2 小时</option><option value="2">2~5 小时</option><option value="3">5~10 小时</option><option value="4">10 小时以上</option></select></label>
+        <label>历史挂科次数<input name="failures" type="number" min="0" max="99" step="1"></label>
+      </div>
+      <div class="sub" id="score-title">成绩</div>
+      <div class="grid" id="scores"></div>
+      <div class="err" id="err"></div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" id="btn-cancel">取消</button>
+      <button type="submit" class="primary" id="btn-save">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="ai" aria-labelledby="ai-title">
+  <div class="dlg-head" id="ai-title"></div>
+  <div class="dlg-body">
+    <p id="ai-note"></p>
+    <div id="ai-text" role="status"></div>
+  </div>
+  <div class="dlg-foot">
+    <button id="ai-test">测试连接</button>
+    <button id="ai-close">关闭</button>
+    <button id="ai-run" class="primary">生成分析</button>
+  </div>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var data = null, editing = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[c];
+    });
+  }
+  function fmt(v) { return v === null ? "" : String(Math.round(v * 100) / 100); }
+
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.className = "show";
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.className = ""; }, 2600);
+  }
+
+  function post(url, params) {
+    return fetch(url, {
+      method: "POST",
+      headers: {"X-SMS": "1", "Content-Type": "application/x-www-form-urlencoded"},
+      body: new URLSearchParams(params).toString()
+    }).then(function (r) { return r.json(); });
+  }
+
+  function load() {
+    return fetch("/api/data").then(function (r) { return r.json(); }).then(function (d) {
+      data = d;
+      render();
+    }).catch(function () { toast("无法连接到程序，请确认命令行窗口还开着"); });
+  }
+
+  function scoreCell(v) {
+    if (v === null) return '<td class="muted">--</td>';
+    var m = data.meta, cls = v < m.pass_line - 1e-9 ? "fail" : (v >= m.excellent_line - 1e-9 ? "good" : "");
+    return '<td class="' + cls + '">' + fmt(v) + "</td>";
+  }
+
+  function render() {
+    var m = data.meta;
+    $("sub").textContent = (m.path ? m.path : "尚未保存") + " · " + m.count + " 名学生 · " +
+      m.courses.length + (m.temporal ? " 次考试" : " 门课程") + " · 满分 " + m.full_mark + "，及格线 " + m.pass_line;
+    $("c-count").textContent = m.count;
+    $("c-mean").innerHTML = m.count ? fmt(m.mean) + "<small>/ " + m.full_mark + "</small>" : "-";
+    $("c-pass").textContent = m.count ? Math.round(m.pass_rate * 1000) / 10 + "%" : "-";
+    $("c-risk").innerHTML = m.risk[3] + "<small>/ " + m.risk[2] + " 人</small>";
+
+    var h = "<tr><th>名次</th><th class=\"l\">学号</th><th class=\"l\">姓名</th><th class=\"l\">班级</th>";
+    m.courses.forEach(function (c) { h += "<th>" + esc(c) + "</th>"; });
+    h += "<th>平均分</th><th class=\"l\">风险</th><th></th></tr>";
+    $("thead").innerHTML = h;
+
+    var rows = data.students.slice().sort(function (a, b) {
+      if (a.avg === null) return 1;
+      if (b.avg === null) return -1;
+      return b.avg - a.avg || (a.id < b.id ? -1 : 1);
+    });
+    var html = "";
+    rows.forEach(function (s) {
+      var key = (s.id + " " + s.name).toLowerCase();
+      html += '<tr data-k="' + esc(key) + '" title="' + esc(s.reasons.join("；")) + '">' +
+        "<td>" + (s.rank || "-") + '</td><td class="l">' + esc(s.id) + '</td><td class="l">' + esc(s.name) +
+        '</td><td class="l">' + esc(s.class_name) + "</td>";
+      s.scores.forEach(function (v) { html += scoreCell(v); });
+      html += (s.avg === null ? '<td class="muted">--</td>' : "<td><b>" + fmt(s.avg) + "</b></td>") +
+        '<td class="l"><span class="tag t' + s.level + '">' + esc(s.level_name) + "</span></td>" +
+        '<td class="ops"><button class="small" data-ai="' + esc(s.id) + '">AI 分析</button>' +
+        '<button class="small" data-edit="' + esc(s.id) + '">修改</button>' +
+        '<button class="small danger" data-del="' + esc(s.id) + '">删除</button></td></tr>';
+    });
+    var cols = 7 + m.courses.length;
+    html += '<tr id="none" hidden><td colspan="' + cols + '" class="empty">没有找到匹配的学生</td></tr>';
+    if (!rows.length) {
+      html = '<tr><td colspan="' + cols + '" class="empty">' +
+        (m.courses.length ? "还没有学生，点击右上方“添加学生”开始录入" : "还没有课程，请先点击“添加课程”") + "</td></tr>";
+    }
+    $("tbody").innerHTML = html;
+    filter();
+  }
+
+  function filter() {
+    if (!data) return;
+    var v = $("q").value.trim().toLowerCase(), n = 0;
+    var trs = document.querySelectorAll("#tbody tr[data-k]");
+    Array.prototype.forEach.call(trs, function (tr) {
+      var ok = !v || tr.getAttribute("data-k").indexOf(v) >= 0;
+      tr.hidden = !ok;
+      if (ok) n++;
+    });
+    var none = $("none");
+    if (none) none.hidden = n > 0 || !trs.length;
+    $("cnt").textContent = v ? "找到 " + n + " 人" : "共 " + trs.length + " 人";
+  }
+
+  function openForm(stu) {
+    var m = data.meta, f = $("form");
+    editing = stu ? stu.id : null;
+    $("dlg-title").textContent = stu ? "修改学生：" + stu.name : "添加学生";
+    $("err").textContent = "";
+    f.reset();
+    $("score-title").textContent = (m.temporal ? "各次考试成绩" : "各科成绩") + "（0 ~ " + m.full_mark + "，可留空）";
+    var g = "";
+    m.courses.forEach(function (c, i) {
+      g += "<label>" + esc(c) + '<input name="s' + i + '" type="number" min="0" max="' + m.full_mark +
+        '" step="0.5" inputmode="decimal"></label>';
+    });
+    $("scores").innerHTML = g || '<span class="muted">还没有课程，可先关闭窗口添加课程。</span>';
+    if (stu) {
+      ["id", "name", "gender", "class_name"].forEach(function (k) { f.elements[k].value = stu[k]; });
+      ["absences", "studytime", "failures"].forEach(function (k) {
+        f.elements[k].value = stu[k] === null ? "" : stu[k];
+      });
+      stu.scores.forEach(function (v, i) { f.elements["s" + i].value = v === null ? "" : v; });
+    }
+    $("dlg").showModal();
+    f.elements[stu ? "name" : "id"].focus();
+  }
+
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = $("form"), p = {};
+    Array.prototype.forEach.call(f.elements, function (el) { if (el.name) p[el.name] = el.value.trim(); });
+    if (!p.id || !p.name) { $("err").textContent = "学号和姓名不能为空"; return; }
+    if (editing !== null) p.orig_id = editing;
+    $("btn-save").disabled = true;
+    post(editing !== null ? "/api/update" : "/api/add", p).then(function (r) {
+      $("btn-save").disabled = false;
+      if (!r.ok) { $("err").textContent = r.msg; return; }
+      $("dlg").close();
+      toast(r.msg);
+      load();
+    }).catch(function () {
+      $("btn-save").disabled = false;
+      $("err").textContent = "无法连接到程序，请确认命令行窗口还开着";
+    });
+  });
+
+  $("btn-cancel").addEventListener("click", function () { $("dlg").close(); });
+  $("btn-add").addEventListener("click", function () {
+    if (!data.meta.courses.length) toast("提示：还没有课程，只能录入基本信息");
+    openForm(null);
+  });
+  $("btn-course").addEventListener("click", function () {
+    if (data.meta.courses.length >= data.meta.max_courses) { toast("课程数已达上限"); return; }
+    var name = prompt("请输入新课程的名称：");
+    if (name === null || !name.trim()) return;
+    post("/api/course", {name: name.trim()}).then(function (r) { toast(r.msg); if (r.ok) load(); });
+  });
+  var aiStudent = null;
+  function showAI(student) {
+    aiStudent = student;
+    $("ai-title").textContent = student ? "AI 学习建议 · " + student.name : "AI 整体分析";
+    $("ai-note").textContent = "模型 " + data.meta.model + "。点击生成后，" +
+      (student ? "将发送这名学生的成绩、班级和学习情况摘要，隐去姓名和学号。" :
+        "将发送全部学生的统计摘要，结果会加入本次网页的分析报告。") +
+      "测试连接不发送学生数据。AI 建议仅供参考。";
+    $("ai-text").textContent = "";
+    $("ai-run").textContent = "生成分析";
+    $("ai").showModal();
+  }
+  function aiBusy(busy) {
+    $("ai-test").disabled = $("ai-run").disabled = $("ai-close").disabled = busy;
+  }
+  function requestAI(test) {
+    var params = {action: test ? "test" : aiStudent ? "student" : "class"};
+    if (!test && aiStudent) params.id = aiStudent.id;
+    aiBusy(true);
+    var out = $("ai-text");
+    out.className = "";
+    out.textContent = test ? "正在测试连接……" : "正在分析，请稍候……";
+    post("/api/ai", params).then(function (r) {
+      out.className = r.ok ? "" : "fail";
+      out.textContent = r.msg;
+      if (r.ok && !test) $("ai-run").textContent = "重新生成";
+    }).catch(function () {
+      out.textContent = "无法连接到程序，请检查命令行窗口是否仍在运行。";
+    }).finally(function () { aiBusy(false); });
+  }
+  $("btn-ai").onclick = function () { if (data) showAI(null); };
+  $("ai-close").onclick = function () { $("ai").close(); };
+  $("ai").oncancel = function (e) { if ($("ai-run").disabled) e.preventDefault(); };
+  $("ai-run").onclick = function () { requestAI(false); };
+  $("ai-test").onclick = function () { requestAI(true); };
+  $("tbody").addEventListener("click", function (e) {
+    var t = e.target, id;
+    if ((id = t.getAttribute("data-ai")) !== null) {
+      showAI(data.students.filter(function (s) { return s.id === id; })[0]);
+    } else if ((id = t.getAttribute("data-edit")) !== null) {
+      openForm(data.students.filter(function (s) { return s.id === id; })[0]);
+    } else if ((id = t.getAttribute("data-del")) !== null) {
+      var s = data.students.filter(function (x) { return x.id === id; })[0];
+      if (!confirm("确定删除 " + s.id + " " + s.name + " 吗？删除后会立即保存。")) return;
+      post("/api/delete", {id: id}).then(function (r) { toast(r.msg); if (r.ok) load(); });
+    }
+  });
+  $("q").addEventListener("input", filter);
+  $("btn-quit").addEventListener("click", function () {
+    if (!confirm("退出网页界面并回到命令行菜单吗？数据已经自动保存。")) return;
+    post("/api/quit", {}).finally(function () {
+      $("app").style.display = "none";
+      $("bye").style.display = "block";
+    });
+  });
+  load();
+})();
+</script>
+</body>
+</html>

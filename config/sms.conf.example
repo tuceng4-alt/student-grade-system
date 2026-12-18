@@ -1,0 +1,30 @@
+# 学生成绩管理系统配置文件（UTF-8）。可以直接用记事本修改。
+
+[ui]
+# 1 = 彩色输出；0 = 关闭
+color = 1
+# 1 = 只用 ASCII 字符画线（表格错位时打开）
+ascii = 0
+# 启动时默认打开的数据文件
+data_file = data/demo.csv
+
+[ai]
+# OpenAI 兼容的 chat/completions 完整地址
+#   DeepSeek: https://api.deepseek.com/chat/completions
+#   OpenAI:   https://api.openai.com/v1/chat/completions
+#   Gemini:   https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+api_url = https://api.deepseek.com/chat/completions
+# 模型名（以服务商官方文档为准）
+model = deepseek-flash
+# 推荐：把 API Key 放在这个环境变量里
+key_env = DEEPSEEK_API_KEY
+# 不推荐：直接写在这里（明文保存）。留空则使用上面的环境变量
+api_key = 
+# 请求超时（秒）
+timeout = 90
+# 小于 0 表示不发送 temperature，使用模型默认值
+temperature = -1
+# 0 表示不限制输出长度
+max_tokens = 0
+# 1 = 发送给 API 时隐去学号和姓名
+anonymize = 1
